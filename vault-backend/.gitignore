@@ -1,0 +1,6 @@
+vault-drop
+.env
+vendor
+build
+upload.sh
+
