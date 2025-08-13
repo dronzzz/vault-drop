@@ -1,5 +1,16 @@
 package s3 
 
+import (
+	"fmt"
+	"context"
+	"log"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/gin-gonic/gin"
+)
+
 
 func GetClient(c *gin.Context) (*s3.Client, error){
 
@@ -11,7 +22,7 @@ func GetClient(c *gin.Context) (*s3.Client, error){
 
 	if region == "" || bucket == "" || access == "" || secret == "" {
 		c.JSON(400, gin.H{"error": "Missing AWS configuration"})
-		return
+		return nil, fmt.Errorf("missing AWS configuration")
 	}
 
 	ctx := context.Background()
@@ -35,7 +46,7 @@ func GetClient(c *gin.Context) (*s3.Client, error){
 	if err != nil {
 		log.Printf("failed to load AWS config: %v", err)
 		c.JSON(500, gin.H{"error": "Failed to configure AWS"})
-		return
+		return nil, err
 	}
 
 	s3client := s3.NewFromConfig(cfg)
