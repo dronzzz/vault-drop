@@ -9,3 +9,13 @@ INSERT INTO files (
     $1, $2, $3, $4
 ) RETURNING *;
 
+-- name: UpdatePendingFile :one
+UPDATE files
+SET 
+    filename = $1,
+    expires_at = $2,
+    max_downloads = $3,
+    content_type = $4,
+    status = $5
+WHERE storage_key = $6
+RETURNING *;

@@ -1,9 +1,63 @@
-package handler 
+package handler
 
-import "github.com/gin-gonic/gin"
+import (
+	"database/sql"
+	"log"
+	"net/http"
+	"time"
+
+	"github.com/dronzzz/vault-drop/internal/database"
+	"github.com/gin-gonic/gin"
+)
 
 
-func UploadCompleteHandler(c *gin.Context){
+
+type parameters struct{
+	Filename string `json:"filename" binding:"required"` 
+	MaxDownloads int `json:"max_downloads"`
+	ExpiresAt  time.Time `json:"expires_at"`
+	Status string  `json:"status" binding:"required"`
+	ContentType string `json:"content_type" binding:"required"`
+	StorageKey string `json:"storage_key" binding:"required"`
+}
+func (h *Handler) UploadCompleteHandler(c *gin.Context){
+	
+	var params parameters
+
+	if err := c.ShouldBindJSON(&params); err != nil {
+      
+		log.Printf("Failed to bind JSON: %v", err) 
+        c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+        return
+    }
+
+
+	file,err := h.DB.UpdatePendingFile(c.Request.Context(),database.UpdatePendingFileParams{
+		StorageKey:           params.StorageKey,
+		Filename:     sql.NullString{String: params.Filename, Valid: true}, 
+		ExpiresAt:    sql.NullTime{Time: params.ExpiresAt, Valid: true},
+		MaxDownloads: sql.NullInt32{Int32: int32(params.MaxDownloads), Valid: true},
+		Status : params.Status,
+		ContentType:  sql.NullString{String: params.ContentType, Valid: true},
+	})
+
+
+
+	if err != nil {
+		log.Printf("Failed to update entry in db with id %s: %v", params.StorageKey, err)
+        c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update file record"})
+        return
+	}
+
+
+
+	log.Printf("File updated successfully: %+v", file)
+    c.JSON(http.StatusOK, gin.H{
+        "msg": "File upload completed successfully",
+        "file_id": file.ID,
+        "storage_key": file.StorageKey,
+    })
+
 
 
 
@@ -11,38 +65,4 @@ func UploadCompleteHandler(c *gin.Context){
 }
 
 
-// -- +goose Up
-// CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
-// CREATE TABLE files (
-//     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-
-//     -- Expiry conditions: one or both must be non-null
-//     expires_at TIMESTAMPTZ,
-//     max_downloads INT,
-//     downloads_count INT NOT NULL DEFAULT 0,
-
-//     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-
-//     -- Optional at creation, updated later
-//     filename TEXT,
-//     content_type TEXT,
-//     size_bytes BIGINT,
-//     checksum TEXT,       -- SHA256 of encrypted file
-//     storage_key TEXT,    -- S3/GCS key
-
-//     -- Upload status
-//     upload_completed BOOLEAN NOT NULL DEFAULT FALSE,
-
-//     -- Ensure at least one condition for expiry
-//     CONSTRAINT check_expiry_or_limit CHECK (
-//         expires_at IS NOT NULL OR max_downloads IS NOT NULL
-//     )
-// );
-
-// CREATE INDEX idx_files_expires_at ON files (expires_at);
-
-// -- +goose Down
-// DROP TABLE IF EXISTS files;
-// DROP EXTENSION IF EXISTS "uuid-ossp";
 

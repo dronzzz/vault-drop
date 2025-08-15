@@ -7,6 +7,7 @@ package database
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -37,6 +38,52 @@ func (q *Queries) CreateFile(ctx context.Context, arg CreateFileParams) (File, e
 		arg.CreatedAt,
 		arg.StorageKey,
 		arg.Status,
+	)
+	var i File
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.ContentType,
+		&i.StorageKey,
+		&i.Filename,
+		&i.ExpiresAt,
+		&i.MaxDownloads,
+		&i.DownloadsCount,
+		&i.SizeBytes,
+		&i.Status,
+	)
+	return i, err
+}
+
+const updatePendingFile = `-- name: UpdatePendingFile :one
+UPDATE files
+SET 
+    filename = $1,
+    expires_at = $2,
+    max_downloads = $3,
+    content_type = $4,
+    status = $5
+WHERE storage_key = $6
+RETURNING id, created_at, content_type, storage_key, filename, expires_at, max_downloads, downloads_count, size_bytes, status
+`
+
+type UpdatePendingFileParams struct {
+	Filename     sql.NullString
+	ExpiresAt    sql.NullTime
+	MaxDownloads sql.NullInt32
+	ContentType  sql.NullString
+	Status       string
+	StorageKey   string
+}
+
+func (q *Queries) UpdatePendingFile(ctx context.Context, arg UpdatePendingFileParams) (File, error) {
+	row := q.db.QueryRowContext(ctx, updatePendingFile,
+		arg.Filename,
+		arg.ExpiresAt,
+		arg.MaxDownloads,
+		arg.ContentType,
+		arg.Status,
+		arg.StorageKey,
 	)
 	var i File
 	err := row.Scan(

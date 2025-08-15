@@ -4,42 +4,55 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net/http"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/dronzzz/vault-drop/internal/database"
 	"github.com/gin-gonic/gin"
-	s3client "github.com/dronzzz/vault-drop/internal/s3"
+	"github.com/google/uuid"
 )
+type Handler struct {
+	DB *database.Queries
+	S3Client *s3.Client
+	Bucket string
+}
 
-func UploadHandler(c *gin.Context) {
-	bucket := c.GetString("AWS_BUCKET")
-	if bucket == "" {
-		c.JSON(400, gin.H{"error": "Missing bucket configuration"})
-		return
-	}
+func (h *Handler) UploadHandler(c *gin.Context) {
 
-	s3client, err := s3client.GetClient(c)
-	if err != nil {
-		log.Printf("failed to get S3 client: %v", err)
-		c.JSON(500, gin.H{"error": "Failed to get S3 client"})
-		return
-	}
 	
-	presignClient := s3.NewPresignClient(s3client)
+	presignClient := s3.NewPresignClient(h.S3Client)
 	key := uuid.New().String()
-	fmt.Sprintf("uploads/%d-file", key)
+	fmt.Sprintf("uploads/%s-file", key)
 	
 	ctx := c.Request.Context()
-	url, err := generatePresignedUrl(ctx, presignClient, bucket, key)
+	url, err := generatePresignedUrl(ctx, presignClient, h.Bucket, key)
 	if err != nil {
 		log.Printf("failed to generate presigned URL: %v", err)
 		c.JSON(500, gin.H{"error": "Failed to generate upload URL"})
 		return
 	}
 
+	file, err := h.DB.CreateFile(ctx,database.CreateFileParams{
+		ID : uuid.New(),
+		CreatedAt: time.Now().UTC(),
+		StorageKey : key,
+		Status : "pending",
+
+	})
+
+	if err != nil {
+		log.Printf("Failed to add entry in db with key : %v ",key)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to add entry in db"})
+		return
+	}
+
+	
+
+	log.Printf("File Created: %s", file)
 	log.Printf("Generated presigned URL: %s", url)
-	c.JSON(200, gin.H{"upload_url": url, "key": key})
+	c.JSON(http.StatusOK, gin.H{ "msg": "successfully generated presigned url ","upload_url": url, "key": key})
 }
 
 func generatePresignedUrl(ctx context.Context, presignClient *s3.PresignClient, bucket, key string) (string, error) {
@@ -65,11 +78,3 @@ log.Printf("presigned url : %s",resp)
 }
 
 
-// func CreatePendingFile(ctx context.Context, storageKey string) (*File, error) {
-//     return db.CreateFile(ctx, CreateFileParams{
-//         ID: uuid.New(),
-//         CreatedAt: time.Now(),
-//         StorageKey: storageKey,
-//         Status: "pending",
-//     })
-// }
