@@ -55,9 +55,32 @@ func (q *Queries) CreateFile(ctx context.Context, arg CreateFileParams) (File, e
 	return i, err
 }
 
+const getFileMetadata = `-- name: GetFileMetadata :one
+
+SELECT id, created_at, content_type, storage_key, filename, expires_at, max_downloads, downloads_count, size_bytes, status FROM files WHERE id = $1
+`
+
+func (q *Queries) GetFileMetadata(ctx context.Context, id uuid.UUID) (File, error) {
+	row := q.db.QueryRowContext(ctx, getFileMetadata, id)
+	var i File
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.ContentType,
+		&i.StorageKey,
+		&i.Filename,
+		&i.ExpiresAt,
+		&i.MaxDownloads,
+		&i.DownloadsCount,
+		&i.SizeBytes,
+		&i.Status,
+	)
+	return i, err
+}
+
 const updatePendingFile = `-- name: UpdatePendingFile :one
 UPDATE files
-SET 
+SET
     filename = $1,
     expires_at = $2,
     max_downloads = $3,

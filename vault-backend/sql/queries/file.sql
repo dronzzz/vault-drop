@@ -11,7 +11,7 @@ INSERT INTO files (
 
 -- name: UpdatePendingFile :one
 UPDATE files
-SET 
+SET
     filename = $1,
     expires_at = $2,
     max_downloads = $3,
@@ -19,3 +19,7 @@ SET
     status = $5
 WHERE storage_key = $6
 RETURNING *;
+
+-- name: GetFileMetadata :one
+
+SELECT * FROM files WHERE id = $1;
