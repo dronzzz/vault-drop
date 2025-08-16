@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/dronzzz/vault-drop/internal/database"
+	"github.com/dronzzz/vault-drop/service/file-metadata-service/internal/database"
 	"github.com/gin-gonic/gin"
 )
 

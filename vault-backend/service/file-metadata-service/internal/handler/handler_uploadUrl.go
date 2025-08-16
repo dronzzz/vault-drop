@@ -9,7 +9,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/dronzzz/vault-drop/internal/database"
+	"github.com/dronzzz/vault-drop/service/file-metadata-service/internal/database"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
