@@ -1,8 +1,8 @@
 version: "2"
 sql:
-  - schema: "sql/schema"
+  - schema: "../../shared/sql/schema"
     queries: "sql/queries"
     engine: "postgresql"
     gen:
       go:
-        out: "Internal/database"
+        out: "internal/database"

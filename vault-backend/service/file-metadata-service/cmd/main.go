@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"log"
 
-	configs "github.com/dronzzz/vault-drop/service/file-metadata-service/config"
+	"github.com/dronzzz/vault-drop/service/file-metadata-service/internal/database"
 	"github.com/dronzzz/vault-drop/service/file-metadata-service/internal/handler"
-	s3_client "github.com/dronzzz/vault-drop/service/file-metadata-service/internal/s3"
+	configs "github.com/dronzzz/vault-drop/shared/config"
+	s3_client "github.com/dronzzz/vault-drop/shared/s3"
 	"github.com/gin-gonic/gin"
 	_ "github.com/lib/pq"
 )
@@ -16,7 +17,8 @@ import (
 func main() {
 	
 	cfg := configs.LoadConfig()
-	db := configs.NewDatabaseInstance(cfg.DB_URL)
+	dbConn :=  configs.NewDatabaseInstance(cfg.DB_URL)
+	db :=   database.New(dbConn)
 
 	s3client, err := s3_client.GetClient()
 	if err != nil {
@@ -34,7 +36,7 @@ func main() {
 	router.POST("/upload", h.UploadHandler)
 	router.POST("/upload_complete", h.UploadCompleteHandler)
 	router.GET("/healthz", handler_healthz)
-	router.POST("/metadata/:id", h.MetadataHandler)
+	router.GET("/metadata/:id", h.MetadataHandler)
 	router.GET("/download/:id", h.DownloadHandler)
 	serverAddr := fmt.Sprintf(":%s", cfg.Port)
 	log.Printf("Starting server on %s", serverAddr)
