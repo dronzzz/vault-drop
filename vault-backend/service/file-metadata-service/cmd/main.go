@@ -12,13 +12,11 @@ import (
 	_ "github.com/lib/pq"
 )
 
-
-
 func main() {
-	
+
 	cfg := configs.LoadConfig()
-	dbConn :=  configs.NewDatabaseInstance(cfg.DB_URL)
-	db :=   database.New(dbConn)
+	dbConn := configs.NewDatabaseInstance(cfg.DB_URL)
+	db := database.New(dbConn)
 
 	s3client, err := s3_client.GetClient()
 	if err != nil {
@@ -33,7 +31,7 @@ func main() {
 
 	router := gin.Default()
 
-	router.POST("/upload", h.UploadHandler)
+	router.GET("/upload", h.UploadHandler)
 	router.POST("/upload_complete", h.UploadCompleteHandler)
 	router.GET("/healthz", handler_healthz)
 	router.GET("/metadata/:id", h.MetadataHandler)
