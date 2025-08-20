@@ -1,4 +1,4 @@
-import react from "react";
+// import react from "react";
 import { motion } from "framer-motion";
 
 
@@ -28,3 +28,5 @@ export function UploadInfo({progress}:{progress:number}){
     
     </>
 }
+
+

@@ -16,8 +16,9 @@ SET
     expires_at = $2,
     max_downloads = $3,
     content_type = $4,
-    status = $5
-WHERE storage_key = $6
+    status = $5,
+    size_bytes = $6
+WHERE storage_key = $7
 RETURNING *;
 
 -- name: GetFileMetadata :one

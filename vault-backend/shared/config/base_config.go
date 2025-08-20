@@ -8,9 +8,10 @@ import (
 )
 
 type Config struct {
-	Port   string
-	Bucket string
-	DB_URL string
+	Port         string
+	Bucket       string
+	DB_URL       string
+	FRONTEND_URL string
 }
 
 const defaultPort = "9000"
@@ -37,10 +38,16 @@ func LoadConfig() Config {
 		log.Fatal("DB_URL is not found in the environment ")
 	}
 
+	Frontend_URL := os.Getenv("FRONTEND_URL")
+	if Frontend_URL == "" {
+		log.Fatal("FRONTEND_URL is not found in the environment ")
+	}
+
 	return Config{
-		Port:   portString,
-		Bucket: bucket,
-		DB_URL: db_URL,
+		Port:         portString,
+		Bucket:       bucket,
+		DB_URL:       db_URL,
+		FRONTEND_URL: Frontend_URL,
 	}
 
 }

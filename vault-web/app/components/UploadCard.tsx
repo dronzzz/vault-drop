@@ -1,8 +1,9 @@
 "use client";
 import React, { useState } from "react";
 import { UploadInfo } from "./UploadInfo";
+import axios from "axios";
 
-
+const Backend_url = process.env.NEXT_PUBLIC_BACKEND_URL
 
 export function UploadCard({ file }: { file: File }) {
     const [expiry, setExpiry] = useState("24 Hours");
@@ -13,6 +14,55 @@ const [progress, setProgress] = useState(0);
 
     const handleUpload = async () => {
         if (!file) return;
+
+         try {
+
+        const res = await fetch(`${Backend_url}/upload`, {
+        method: "GET",
+      });
+
+      console.log(res)
+      const {upload_url,key} = await res.json();
+      console.log(upload_url)
+      setUploading(true)
+
+      
+
+        await axios.post(`${Backend_url}/upload_complete`,{
+        "storage_key":key,
+        "max_downloads":maxDownloads,
+        "expires_at":expiry,
+        "filename":file.name,
+        "status":"uploading",
+        "content_type":file.type,
+        "size":file.size
+
+      })
+
+      const resp = await axios.put(upload_url,file,{
+        onUploadProgress: (progressEvent) => {
+            if(progressEvent.total){
+                var percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total)
+                setProgress(percentCompleted)
+
+            }
+        }
+      })
+      console.log(resp)
+       
+       setUploading(false)
+
+       //success toast
+
+    }catch (err){
+         
+      console.error("Failed to update backend", err);
+    
+
+    //failed toast
+  }
+
+    
 
     };
 
@@ -55,7 +105,7 @@ const [progress, setProgress] = useState(0);
         
        
             <button
-            onClick={(e)=> setUploading(true)}
+            onClick={handleUpload}
             className="w-full bg-purple-600 hover:bg-purple-700 text-white py-4 rounded-lg transition duration-200 ease-in-out text-sm tracking-wider"
             >
                { uploading ? "Cancle" : "INITIATE DROP"}

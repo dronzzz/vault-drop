@@ -10,59 +10,48 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-
-
-type parameters struct{
-	Filename string `json:"filename" binding:"required"` 
-	MaxDownloads int `json:"max_downloads"`
-	ExpiresAt  time.Time `json:"expires_at"`
-	Status string  `json:"status" binding:"required"`
-	ContentType string `json:"content_type" binding:"required"`
-	StorageKey string `json:"storage_key" binding:"required"`
+type parameters struct {
+	Filename     string    `json:"filename" binding:"required"`
+	MaxDownloads int       `json:"max_downloads"`
+	ExpiresAt    time.Time `json:"expires_at"`
+	Status       string    `json:"status" binding:"required"`
+	ContentType  string    `json:"content_type" binding:"required"`
+	StorageKey   string    `json:"storage_key" binding:"required"`
+	Size         int64     `json:"size" binding:"required"`
 }
-func (h *Handler) UploadCompleteHandler(c *gin.Context){
-	
+
+func (h *Handler) UploadCompleteHandler(c *gin.Context) {
+
 	var params parameters
 
 	if err := c.ShouldBindJSON(&params); err != nil {
-      
-		log.Printf("Failed to bind JSON: %v", err) 
-        c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
-        return
-    }
 
+		log.Printf("Failed to bind JSON: %v", err)
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+		return
+	}
 
-	file,err := h.DB.UpdatePendingFile(c.Request.Context(),database.UpdatePendingFileParams{
-		StorageKey:           params.StorageKey,
-		Filename:     sql.NullString{String: params.Filename, Valid: true}, 
+	file, err := h.DB.UpdatePendingFile(c.Request.Context(), database.UpdatePendingFileParams{
+		StorageKey:   params.StorageKey,
+		Filename:     sql.NullString{String: params.Filename, Valid: true},
 		ExpiresAt:    sql.NullTime{Time: params.ExpiresAt, Valid: true},
 		MaxDownloads: sql.NullInt32{Int32: int32(params.MaxDownloads), Valid: true},
-		Status : params.Status,
+		Status:       params.Status,
 		ContentType:  sql.NullString{String: params.ContentType, Valid: true},
+		SizeBytes:    sql.NullInt64{Int64: params.Size, Valid: true},
 	})
-
-
 
 	if err != nil {
 		log.Printf("Failed to update entry in db with id %s: %v", params.StorageKey, err)
-        c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update file record"})
-        return
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update file record"})
+		return
 	}
 
-
-
 	log.Printf("File updated successfully: %+v", file)
-    c.JSON(http.StatusOK, gin.H{
-        "msg": "File upload completed successfully",
-        "file_id": file.ID,
-        "storage_key": file.StorageKey,
-    })
-
-
-
-
+	c.JSON(http.StatusOK, gin.H{
+		"msg":         "File upload completed successfully",
+		"file_id":     file.ID,
+		"storage_key": file.StorageKey,
+	})
 
 }
-
-
-

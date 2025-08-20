@@ -3,11 +3,13 @@ package main
 import (
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/dronzzz/vault-drop/service/file-metadata-service/internal/database"
 	"github.com/dronzzz/vault-drop/service/file-metadata-service/internal/handler"
 	configs "github.com/dronzzz/vault-drop/shared/config"
 	s3_client "github.com/dronzzz/vault-drop/shared/s3"
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	_ "github.com/lib/pq"
 )
@@ -30,6 +32,16 @@ func main() {
 	}
 
 	router := gin.Default()
+
+	corsConfig := cors.Config{
+		AllowOrigins:  []string{cfg.FRONTEND_URL},
+		AllowMethods:  []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowHeaders:  []string{"Origin", "Content-Type", "Accept", "Authorization"},
+		ExposeHeaders: []string{"Content-Length"},
+		MaxAge:        12 * time.Hour,
+	}
+
+	router.Use(cors.New(corsConfig))
 
 	router.GET("/upload", h.UploadHandler)
 	router.POST("/upload_complete", h.UploadCompleteHandler)

@@ -85,8 +85,9 @@ SET
     expires_at = $2,
     max_downloads = $3,
     content_type = $4,
-    status = $5
-WHERE storage_key = $6
+    status = $5,
+    size_bytes = $6
+WHERE storage_key = $7
 RETURNING id, created_at, content_type, storage_key, filename, expires_at, max_downloads, downloads_count, size_bytes, status
 `
 
@@ -96,6 +97,7 @@ type UpdatePendingFileParams struct {
 	MaxDownloads sql.NullInt32
 	ContentType  sql.NullString
 	Status       string
+	SizeBytes    sql.NullInt64
 	StorageKey   string
 }
 
@@ -106,6 +108,7 @@ func (q *Queries) UpdatePendingFile(ctx context.Context, arg UpdatePendingFilePa
 		arg.MaxDownloads,
 		arg.ContentType,
 		arg.Status,
+		arg.SizeBytes,
 		arg.StorageKey,
 	)
 	var i File
