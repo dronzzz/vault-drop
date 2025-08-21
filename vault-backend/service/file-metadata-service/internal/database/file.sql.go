@@ -78,6 +78,23 @@ func (q *Queries) GetFileMetadata(ctx context.Context, id uuid.UUID) (File, erro
 	return i, err
 }
 
+const updateFileStatus = `-- name: UpdateFileStatus :exec
+
+UPDATE files
+SET status = $1
+WHERE id = $2
+`
+
+type UpdateFileStatusParams struct {
+	Status string
+	ID     uuid.UUID
+}
+
+func (q *Queries) UpdateFileStatus(ctx context.Context, arg UpdateFileStatusParams) error {
+	_, err := q.db.ExecContext(ctx, updateFileStatus, arg.Status, arg.ID)
+	return err
+}
+
 const updatePendingFile = `-- name: UpdatePendingFile :one
 UPDATE files
 SET

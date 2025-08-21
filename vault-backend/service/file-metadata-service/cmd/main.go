@@ -44,7 +44,8 @@ func main() {
 	router.Use(cors.New(corsConfig))
 
 	router.GET("/upload", h.UploadHandler)
-	router.POST("/upload_complete", h.UploadCompleteHandler)
+	router.POST("/upload_register", h.UploadCommitHandler)
+	router.POST("/update_status", h.UpdateStatusHandler)
 	router.GET("/healthz", handler_healthz)
 	router.GET("/metadata/:id", h.MetadataHandler)
 	router.GET("/download/:id", h.DownloadHandler)
@@ -54,6 +55,6 @@ func main() {
 }
 
 func handler_healthz(c *gin.Context) {
-	c.JSON(200, gin.H{"msg": "working correclty"})
+	c.JSON(200, gin.H{"msg": "online"})
 
 }

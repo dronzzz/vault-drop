@@ -24,3 +24,11 @@ RETURNING *;
 -- name: GetFileMetadata :one
 
 SELECT * FROM files WHERE id = $1;
+
+
+-- name: UpdateFileStatus :exec
+
+UPDATE files
+SET status = $1
+WHERE id = $2;
+
