@@ -46,6 +46,8 @@ func (h *Handler) UploadCommitHandler(c *gin.Context) {
 
 	}
 
+	log.Printf("the no of max downloads are %v", params.MaxDownloads)
+
 	expiresAt := time.Now().Add(duration)
 
 	file, err := h.DB.UpdatePendingFile(c.Request.Context(), database.UpdatePendingFileParams{

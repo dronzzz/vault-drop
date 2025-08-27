@@ -65,12 +65,12 @@ func generateDownloadUrl(ctx context.Context, s3Client *s3.Client, bucket, key s
 
 }
 
-
 // resp, err := presignClient.PresignGetObject(context.TODO(), &s3.GetObjectInput{
-	//         Bucket: aws.String("test-vaultdrop"),
-	//         Key:    aws.String("59380a20-b1e2-4529-9f43-f16e25048449"),
-	//     }, s3.WithPresignExpires(15*time.Minute))
-	//     if err != nil {
-	//         fmt.Printf("failed to generate presigned URL: %v\n", err)
-	//         return
-	//     }
+//         Bucket: aws.String("test-vaultdrop"),
+//         Key:    aws.String("59380a20-b1e2-4529-9f43-f16e25048449"),
+//     }, s3.WithPresignExpires(15*time.Minute))
+//     if err != nil {
+//         fmt.Printf("failed to generate presigned URL: %v\n", err)
+//         return
+//     }
+

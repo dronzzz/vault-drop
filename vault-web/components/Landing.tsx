@@ -1,10 +1,20 @@
 "use client"
-import {  useState } from "react";
+import {  useEffect, useState } from "react";
 import Hero from "./Hero";
 import { UploadCard } from "./UploadCard";
+import { toast } from "sonner";
+import { useSearchParams } from "next/navigation";
 
 export default function Landing() {
   const [file, setFile] = useState<File | null>(null);
+
+  const searchParams = useSearchParams();
+  useEffect(()=>{
+     if (searchParams.get("error") === "file-not-found") {
+      console.log("called ")
+    toast.error("File expired or didn't exist");
+  }
+  },[])
  
   const handleFileDrop = (droppedFile: File) => {
     setFile(droppedFile);
