@@ -1,6 +1,6 @@
 import { useProgressStore } from "@/store/useProgress";
-import { error } from "console";
 import streamSaver from "streamsaver"
+import { ProgressTracker } from "./ProgressTracker";
 // import { WritableStream  } from "web-streams-polyfill";
 // const readable = new ReadableStream();
 
@@ -21,11 +21,12 @@ export class Downloader {
     private downloadedBytes: number;
     private controller: AbortController;
     private streamWriter: WritableStreamDefaultWriter<Uint8Array>;
-    private delay : number = 1000;
-    private retries : number =  3;
-    private fileId : string;
+    private delay: number = 1000;
+    private retries: number = 3;
+    private fileId: string;
+    private tracker: ProgressTracker;
     private onComplete: () => void;
-    constructor(url: string, filename: string, size: number, onComplete: () => void,fileId:string) {
+    constructor(url: string, filename: string, size: number, onComplete: () => void, fileId: string) {
         this.url = url
         this.fileName = filename;
         this.fileSize = size;
@@ -35,6 +36,7 @@ export class Downloader {
         this.fileId = fileId
         this.controller = new AbortController();
         this.getStreamWrite();
+        this.tracker = new ProgressTracker(size)
         this.onComplete = onComplete
     }
 
@@ -64,7 +66,7 @@ export class Downloader {
         if (!this.streamWriter) {
             this.getStreamWrite()
         }
-        const { updateProgress, progressData } = useProgressStore.getState();
+        const { updateProgress } = useProgressStore.getState();
 
 
         try {
@@ -95,24 +97,13 @@ export class Downloader {
                     console.log('size of file is ', this.fileSize)
 
                     if (this.fileSize && Number(this.fileSize) > 0) {
-
-                        const elapsed = (Date.now() - progressData.startTime) / 1000
-                        const speed = this.downloadedBytes / elapsed
-                        const progress = Math.floor((this.downloadedBytes / this.fileSize) * 100);
-                        const eta = (this.fileSize - this.downloadedBytes) / speed
-                        console.log("progress", progress)
-                        updateProgress({
-                            progress,
-                            speed,
-                            eta,
-                            downloadedBytes: this.downloadedBytes
-                        });
+                        updateProgress(this.tracker.updateProgress(this.downloadedBytes))
                     }
 
                 }
 
             }
-        } catch (err: Error) {
+        } catch (err) {
 
             if (err.name == "AbortError") {
                 console.log("fetch abort")
@@ -126,43 +117,44 @@ export class Downloader {
 
     }
 
-    private refreshPresignedUrl = async() =>{
+    private refreshPresignedUrl = async () => {
         try {
             const resp = await fetch(`${Backend_url}/download/${this.fileId}`)
             const { download_url } = await resp.json();
-           this.url = download_url
+            this.url = download_url
 
         } catch (error) {
-            
+            console.log(error)
+
             throw new Error("Server Error.")
         }
 
     }
 
-    private retryFetch = async(url:string,options:RequestInit) =>{
+    private retryFetch = async (url: string, options: RequestInit) => {
         for (let i = 0; i < this.retries; i++) {
-            
+
             try {
-                const response = await fetch(url,options)
+                const response = await fetch(url, options)
                 if (!response.ok && response.status >= 500) throw new Error(`Server error: ${response.status}`);
-                if(!response.ok && response.status === 403){
-                        await this.refreshPresignedUrl()
+                if (!response.ok && response.status === 403) {
+                    await this.refreshPresignedUrl()
                 }
                 return response;
             } catch (error) {
                 console.log('fetch failed retrying')
-                await new Promise((resolve) => setTimeout(resolve, this.delay * i * 2 ))
-                
-                
+                await new Promise((resolve) => setTimeout(resolve, this.delay * i * 2))
+
+
             }
-            
+
         }
         this.pause()
         throw new Error('Download failed! Max retries exceeded');
     }
     pause = () => {
         this.controller.abort()
-        this.controller = new AbortController(); 
+        this.controller = new AbortController();
     }
 
     resume = async () => {

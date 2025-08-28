@@ -12,6 +12,9 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	_ "github.com/lib/pq"
+	"github.com/ulule/limiter/v3"
+	ginlimiter "github.com/ulule/limiter/v3/drivers/middleware/gin"
+	memory "github.com/ulule/limiter/v3/drivers/store/memory"
 )
 
 func main() {
@@ -42,6 +45,11 @@ func main() {
 	}
 
 	router.Use(cors.New(corsConfig))
+
+	rate, _ := limiter.NewRateFromFormatted("40-M")
+	store := memory.NewStore()
+	middleware := ginlimiter.NewMiddleware(limiter.New(store, rate))
+	router.Use(middleware)
 
 	router.GET("/upload", h.UploadHandler)
 	router.POST("/upload_register", h.UploadCommitHandler)
