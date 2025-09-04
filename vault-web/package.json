@@ -13,6 +13,7 @@
     "@types/streamsaver": "^2.0.5",
     "axios": "^1.11.0",
     "framer-motion": "^12.23.12",
+    "idb": "^8.0.3",
     "lucide-react": "^0.542.0",
     "mime-types": "^3.0.1",
     "motion": "^12.23.12",

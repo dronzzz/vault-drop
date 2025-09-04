@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"log"
 	"net/http"
 
@@ -10,7 +11,7 @@ import (
 )
 
 type params struct {
-	FileID uuid.UUID `json:"file_id" binding:"required"`
+	FileID uuid.UUID `json:"fileId" binding:"required"`
 	Status string    `json:"status" binding:"required"`
 }
 
@@ -24,17 +25,17 @@ func (h *Handler) UpdateStatusHandler(c *gin.Context) {
 		return
 	}
 
-	err := h.DB.UpdateFileStatus(c.Request.Context(), database.UpdateFileStatusParams{
-		Status: req.Status,
-		ID:     req.FileID,
-	})
-	if err != nil {
-
+	if err := h.updateStatus(c.Request.Context(), req.Status, req.FileID); err != nil {
+		log.Printf("Failed to update status: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update file record"})
 		return
-
 	}
-
 	c.JSON(http.StatusOK, gin.H{"msg": "Updated Status"})
 
+}
+func (h *Handler) updateStatus(ctx context.Context, status string, fileId uuid.UUID) error {
+	return h.DB.UpdateFileStatus(ctx, database.UpdateFileStatusParams{
+		Status: status,
+		ID:     fileId,
+	})
 }

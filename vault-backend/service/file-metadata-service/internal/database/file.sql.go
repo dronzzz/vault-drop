@@ -19,17 +19,34 @@ INSERT INTO files (
     id,
     created_at,
     storage_key,
-    status
+    status,
+    filename,
+    expires_at ,
+    max_downloads,
+    content_type,
+    size_bytes,
+    part_count,
+    part_size,
+    upload_id
+
 ) VALUES (
-    $1, $2, $3, $4
-) RETURNING id, created_at, content_type, storage_key, filename, expires_at, max_downloads, downloads_count, size_bytes, status
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
+) RETURNING id, created_at, content_type, storage_key, filename, expires_at, max_downloads, downloads_count, size_bytes, status, part_size, part_count, upload_id
 `
 
 type CreateFileParams struct {
-	ID         uuid.UUID
-	CreatedAt  time.Time
-	StorageKey string
-	Status     string
+	ID           uuid.UUID
+	CreatedAt    time.Time
+	StorageKey   string
+	Status       string
+	Filename     sql.NullString
+	ExpiresAt    sql.NullTime
+	MaxDownloads sql.NullInt32
+	ContentType  sql.NullString
+	SizeBytes    sql.NullInt64
+	PartCount    sql.NullInt64
+	PartSize     sql.NullInt64
+	UploadID     sql.NullString
 }
 
 func (q *Queries) CreateFile(ctx context.Context, arg CreateFileParams) (File, error) {
@@ -38,6 +55,14 @@ func (q *Queries) CreateFile(ctx context.Context, arg CreateFileParams) (File, e
 		arg.CreatedAt,
 		arg.StorageKey,
 		arg.Status,
+		arg.Filename,
+		arg.ExpiresAt,
+		arg.MaxDownloads,
+		arg.ContentType,
+		arg.SizeBytes,
+		arg.PartCount,
+		arg.PartSize,
+		arg.UploadID,
 	)
 	var i File
 	err := row.Scan(
@@ -51,13 +76,16 @@ func (q *Queries) CreateFile(ctx context.Context, arg CreateFileParams) (File, e
 		&i.DownloadsCount,
 		&i.SizeBytes,
 		&i.Status,
+		&i.PartSize,
+		&i.PartCount,
+		&i.UploadID,
 	)
 	return i, err
 }
 
 const getFileMetadata = `-- name: GetFileMetadata :one
 
-SELECT id, created_at, content_type, storage_key, filename, expires_at, max_downloads, downloads_count, size_bytes, status FROM files WHERE id = $1
+SELECT id, created_at, content_type, storage_key, filename, expires_at, max_downloads, downloads_count, size_bytes, status, part_size, part_count, upload_id FROM files WHERE id = $1
 `
 
 func (q *Queries) GetFileMetadata(ctx context.Context, id uuid.UUID) (File, error) {
@@ -74,7 +102,29 @@ func (q *Queries) GetFileMetadata(ctx context.Context, id uuid.UUID) (File, erro
 		&i.DownloadsCount,
 		&i.SizeBytes,
 		&i.Status,
+		&i.PartSize,
+		&i.PartCount,
+		&i.UploadID,
 	)
+	return i, err
+}
+
+const getPartMetadata = `-- name: GetPartMetadata :one
+
+SELECT part_size,part_count
+FROM files
+WHERE storage_key = $1
+`
+
+type GetPartMetadataRow struct {
+	PartSize  sql.NullInt64
+	PartCount sql.NullInt64
+}
+
+func (q *Queries) GetPartMetadata(ctx context.Context, storageKey string) (GetPartMetadataRow, error) {
+	row := q.db.QueryRowContext(ctx, getPartMetadata, storageKey)
+	var i GetPartMetadataRow
+	err := row.Scan(&i.PartSize, &i.PartCount)
 	return i, err
 }
 
@@ -103,9 +153,12 @@ SET
     max_downloads = $3,
     content_type = $4,
     status = $5,
-    size_bytes = $6
-WHERE storage_key = $7
-RETURNING id, created_at, content_type, storage_key, filename, expires_at, max_downloads, downloads_count, size_bytes, status
+    size_bytes = $6,
+    part_count = $7,
+    part_size = $8,
+    upload_id = $9
+WHERE storage_key = $10
+RETURNING id, created_at, content_type, storage_key, filename, expires_at, max_downloads, downloads_count, size_bytes, status, part_size, part_count, upload_id
 `
 
 type UpdatePendingFileParams struct {
@@ -115,6 +168,9 @@ type UpdatePendingFileParams struct {
 	ContentType  sql.NullString
 	Status       string
 	SizeBytes    sql.NullInt64
+	PartCount    sql.NullInt64
+	PartSize     sql.NullInt64
+	UploadID     sql.NullString
 	StorageKey   string
 }
 
@@ -126,6 +182,9 @@ func (q *Queries) UpdatePendingFile(ctx context.Context, arg UpdatePendingFilePa
 		arg.ContentType,
 		arg.Status,
 		arg.SizeBytes,
+		arg.PartCount,
+		arg.PartSize,
+		arg.UploadID,
 		arg.StorageKey,
 	)
 	var i File
@@ -140,6 +199,9 @@ func (q *Queries) UpdatePendingFile(ctx context.Context, arg UpdatePendingFilePa
 		&i.DownloadsCount,
 		&i.SizeBytes,
 		&i.Status,
+		&i.PartSize,
+		&i.PartCount,
+		&i.UploadID,
 	)
 	return i, err
 }

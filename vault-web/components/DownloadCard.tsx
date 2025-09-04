@@ -65,7 +65,7 @@ export function DownloadCard({ id, filename,
 
                         const d = new Downloader(getUrl, fileName, size, () => { setIsDownloading(false); setIsPaused(false); }, id);
                         setDownloader(d)
-                        d.StartDownload()
+                        d.startDownload()
                     }
                 }
 

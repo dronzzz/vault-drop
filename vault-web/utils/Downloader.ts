@@ -62,7 +62,7 @@ export class Downloader {
 
 
 
-    StartDownload = async () => {
+    startDownload = async () => {
         if (!this.streamWriter) {
             this.getStreamWrite()
         }
@@ -103,7 +103,7 @@ export class Downloader {
                 }
 
             }
-        } catch (err) {
+        } catch (err: Error) {
 
             if (err.name == "AbortError") {
                 console.log("fetch abort")
@@ -124,7 +124,6 @@ export class Downloader {
             this.url = download_url
 
         } catch (error) {
-            console.log(error)
 
             throw new Error("Server Error.")
         }
@@ -158,7 +157,7 @@ export class Downloader {
     }
 
     resume = async () => {
-        await this.StartDownload()
+        await this.startDownload()
     }
 
 

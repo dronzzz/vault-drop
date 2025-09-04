@@ -12,7 +12,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 )
 
-func GetClient() (*s3.Client, error){
+func GetClient() (*s3.Client, error) {
 
 	region := os.Getenv("AWS_REGION")
 	bucket := os.Getenv("AWS_BUCKET")
@@ -24,8 +24,6 @@ func GetClient() (*s3.Client, error){
 		return nil, fmt.Errorf("missing AWS configuration")
 	}
 
-	
-
 	ctx := context.Background()
 	cfg, err := config.LoadDefaultConfig(ctx,
 		config.WithRegion(region),
@@ -35,7 +33,7 @@ func GetClient() (*s3.Client, error){
 				func(service, region string, options ...interface{}) (aws.Endpoint, error) {
 					if service == s3.ServiceID {
 						return aws.Endpoint{
-							URL: endpoint,
+							URL:           endpoint,
 							SigningRegion: region,
 						}, nil
 					}
@@ -50,9 +48,10 @@ func GetClient() (*s3.Client, error){
 		return nil, err
 	}
 
-	s3client := s3.NewFromConfig(cfg)
+	// s3client := s3.NewFromConfig(cfg)
+	s3client := s3.NewFromConfig(cfg, func(o *s3.Options) {
+		o.UsePathStyle = true
+	})
 
-	return s3client, nil	
+	return s3client, nil
 }
-
-

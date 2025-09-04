@@ -3,8 +3,10 @@ package main
 import (
 	"fmt"
 	"log"
+	"sync"
 	"time"
 
+	file_config "github.com/dronzzz/vault-drop/service/file-metadata-service/internal/config"
 	"github.com/dronzzz/vault-drop/service/file-metadata-service/internal/database"
 	"github.com/dronzzz/vault-drop/service/file-metadata-service/internal/handler"
 	configs "github.com/dronzzz/vault-drop/shared/config"
@@ -22,6 +24,7 @@ func main() {
 	cfg := configs.LoadConfig()
 	dbConn := configs.NewDatabaseInstance(cfg.DB_URL)
 	db := database.New(dbConn)
+	UploadCfg := file_config.LoadUploadConfig()
 
 	s3client, err := s3_client.GetClient()
 	if err != nil {
@@ -29,9 +32,11 @@ func main() {
 	}
 
 	h := handler.Handler{
-		DB:       db,
-		S3Client: s3client,
-		Bucket:   cfg.Bucket,
+		DB:           db,
+		S3Client:     s3client,
+		Bucket:       cfg.Bucket,
+		UploadCache:  &sync.Map{},
+		UploadConfig: UploadCfg,
 	}
 
 	router := gin.Default()
@@ -50,13 +55,25 @@ func main() {
 	store := memory.NewStore()
 	middleware := ginlimiter.NewMiddleware(limiter.New(store, rate))
 	router.Use(middleware)
+	api := router.Group("/api")
+	{
 
-	router.GET("/upload", h.UploadHandler)
-	router.POST("/upload_register", h.UploadCommitHandler)
-	router.POST("/update_status", h.UpdateStatusHandler)
-	router.GET("/healthz", handler_healthz)
-	router.GET("/metadata/:id", h.MetadataHandler)
-	router.GET("/download/:id", h.DownloadHandler)
+		api.GET("/upload", h.UploadHandler)
+		api.GET("/healthz", handler_healthz)
+		api.GET("/metadata/:id", h.MetadataHandler)
+		api.GET("/download/:id", h.DownloadHandler)
+		api.POST("/upload_register", h.UploadCommitHandler)
+		api.POST("/update_status", h.UpdateStatusHandler)
+	}
+	{
+		multi := api.Group("/multi")
+		multi.POST("/init-upload", h.InitiateMultipartUploadHandler)
+		multi.POST("/part", h.GetPartPresingedUploadHandler)
+		multi.POST("/complete", h.CompleteMultipartUploadHandler)
+		multi.POST("/abort", h.AbortMultipartUploadHandler)
+		multi.POST("/list", h.ListMultipartUploadHandler)
+		multi.GET("/chunk-size", h.GetChunkSizeMultipartUploadHandler)
+	}
 	serverAddr := fmt.Sprintf(":%s", cfg.Port)
 	log.Printf("Starting server on %s", serverAddr)
 	router.Run(serverAddr)

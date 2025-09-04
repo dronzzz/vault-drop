@@ -22,4 +22,7 @@ type File struct {
 	DownloadsCount int32
 	SizeBytes      sql.NullInt64
 	Status         string
+	PartSize       sql.NullInt64
+	PartCount      sql.NullInt64
+	UploadID       sql.NullString
 }

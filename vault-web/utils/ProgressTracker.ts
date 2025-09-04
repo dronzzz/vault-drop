@@ -38,4 +38,11 @@ export class ProgressTracker {
         return { speed, eta, progress, downloadedBytes: this.downloadedBytes }
     }
 
+    reset = () => {
+        this.downloadedBytes = 0;
+        this.startTime = Date.now();
+        this.lastTime = Date.now();
+        this.speedBuffer = [];
+    }
 }
+
